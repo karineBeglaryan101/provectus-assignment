@@ -178,3 +178,13 @@ pytest tests/
 - All employee data and user identifiers in the synthetic dataset are fictional.
 - The dashboard caches query results via `@st.cache_data` to avoid redundant DuckDB reads.
 - The anomaly detection model (Isolation Forest) flags approximately 2% of API requests as anomalous.
+
+## Claude Code Contributions
+
+[Claude Code](https://claude.ai/code) was used throughout the development of this project:
+
+- **Database selection** — Evaluated storage options and recommended DuckDB as the most efficient fit for this workload: embedded, zero-config, columnar, and well-suited for analytical queries over append-only telemetry data.
+- **Test authoring** — Wrote the test suites for the validator (`tests/test_validator.py`) and parser (`tests/test_parser.py`), covering edge cases, malformed input, and normalization behavior.
+- **Documentation** — Assisted in writing this README, including architecture diagrams, schema descriptions, endpoint references, and quickstart instructions.
+- **SQL review** — Reviewed all DuckDB queries in `api/repository.py` and `api/service.py` for correctness and efficiency.
+- **Security analysis** — Audited the application for common vulnerabilities, including SQL injection risks (parameterized queries verified), input validation gaps, and path traversal exposure in file ingestion.
