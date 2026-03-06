@@ -1,0 +1,58 @@
+# Requires Docker Compose v2.1+ for "condition: service_completed_successfully"
+# (included in Docker Desktop 4.x and docker compose CLI v2.1+)
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # ingestion: one-shot ETL job — parses JSONL, loads into DuckDB, then exits.
+  # The dashboard waits for this to complete successfully before starting.
+  # ---------------------------------------------------------------------------
+  ingestion:
+    build:
+      context: .                          # build context = claude_code_telemetry/
+      dockerfile: ingestion/Dockerfile
+    volumes:
+      - ./output:/app/output:ro           # read-only input data
+      - ./data:/app/data                  # bind mount: DuckDB writes to host disk directly
+    environment:
+      DATA_DIR: /app/data
+      INPUT_DIR: /app/output
+    restart: "no"                         # batch job: run once and exit
+
+  # ---------------------------------------------------------------------------
+  # api: FastAPI service — REST endpoints for programmatic data access.
+  # Docs available at http://localhost:8000/docs
+  # ---------------------------------------------------------------------------
+  api:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    volumes:
+      - ./data:/app/data
+    ports:
+      - "8000:8000"
+    environment:
+      DB_PATH: /app/data/telemetry.duckdb
+    depends_on:
+      ingestion:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # dashboard: Streamlit web app — reads DuckDB file, serves on port 8501.
+  # Only starts after ingestion completes successfully (exit code 0).
+  # ---------------------------------------------------------------------------
+  dashboard:
+    build:
+      context: .
+      dockerfile: dashboard/Dockerfile
+    volumes:
+      - ./data:/app/data                  # same bind mount, read-only for dashboard
+    ports:
+      - "8501:8501"
+    environment:
+      DB_PATH: /app/data/telemetry.duckdb
+    depends_on:
+      ingestion:
+        condition: service_completed_successfully
+    restart: unless-stopped
